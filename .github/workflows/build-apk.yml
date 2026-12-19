@@ -1,0 +1,61 @@
+
+name: Build Tin U Budynku APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android packages
+        run: |
+          sdkmanager --install "platform-tools"
+          sdkmanager --install "platforms;android-35"
+          sdkmanager --install "build-tools;35.0.0"
+
+      - name: Export Godot Android APK
+        uses: firebelley/godot-export@v8.0.0
+        with:
+          godot_executable_download_url: https://downloads.tuxfamily.org/godotengine/4.3/Godot_v4.3-stable_linux.x86_64.zip
+
+          godot_export_templates_download_url: https://downloads.tuxfamily.org/godotengine/4.3/Godot_v4.3-stable_export_templates.tpz
+
+          relative_project_path: TinUbudynku_V5
+
+          presets_to_export: Android
+
+          export_debug: true
+
+          relative_export_path: artifacts
+
+          cache: true
+          verbose: true
+
+      - name: Check APK
+        run: |
+          echo "Checking APK..."
+          find artifacts -type f -name "*.apk"
+          test -n "$(find artifacts -type f -name '*.apk' -print -quit)"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TinUbudynku-Android-APK
+          path: artifacts/**/*.apk
+          if-no-files-found: error
+          retention-days: 14
